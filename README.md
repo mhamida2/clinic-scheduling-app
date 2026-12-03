@@ -38,3 +38,22 @@ Java clinic scheduling app with a graphical client, multithreaded server, and sh
 #### Screenshot
 
 ![Day 2 - Schedule GUI](screenshots/day2-schedule-gui.png)
+### Day 3 - December 2, 2026
+
+**Developer:** Kassim Wasel
+
+**Role:** JavaFX Schedule Screen
+
+#### Completed Tasks
+
+- Created the Appointment class.
+- Implemented a JavaFX TableView.
+- Added Doctor, Date, Time, and Status columns.
+- Added temporary sample appointment data.
+- Enabled appointment row selection.
+- Improved the appointment schedule layout.
+- Successfully tested the appointment table.
+
+#### Screenshot
+
+![Day 3 - Schedule GUI](screenshots/day3-schedule-gui.png)
