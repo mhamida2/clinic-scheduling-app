@@ -3,13 +3,20 @@ package com.clinic;
 import javafx.application.Application;
 import javafx.stage.Stage;
 import javafx.scene.Scene;
-import javafx.scene.control.Label;
-import javafx.scene.control.TableView;
-import javafx.scene.control.TableColumn;
+import javafx.scene.control.*;
 import javafx.scene.control.cell.PropertyValueFactory;
 import javafx.scene.layout.VBox;
+import javafx.scene.layout.HBox;
 import javafx.geometry.Pos;
 import javafx.geometry.Insets;
+import javafx.collections.FXCollections;
+import javafx.collections.ObservableList;
+import javafx.collections.transformation.FilteredList;
+import javafx.event.ActionEvent;
+import javafx.event.EventHandler;
+
+import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
 
 public class ScheduleGUI extends Application {
 
@@ -31,13 +38,12 @@ public class ScheduleGUI extends Application {
         VBox header = new VBox(8);
 
         header.setPadding(new Insets(25));
-
         header.setStyle("-fx-background-color: #194b70;"
                 + "-fx-background-radius: 10;");
 
         header.getChildren().addAll(title, subtitle);
 
-        // Appointment schedule section
+        // Appointment section
         Label scheduleTitle = new Label("Appointment Schedule");
 
         scheduleTitle.setStyle("-fx-font-size: 22px;"
@@ -46,75 +52,162 @@ public class ScheduleGUI extends Application {
         Label description = new Label(
                 "Find your next clinic appointment.");
 
-        // Create appointment table
-        TableView<Appointment> appointmentTable = new TableView<>();
+        // Date selection
+        Label dateLabel = new Label("Select Date:");
 
-        // Doctor column
+        DatePicker datePicker = new DatePicker();
+
+        datePicker.setPromptText("Choose a date");
+        datePicker.setEditable(false);
+
+        Button showAllButton = new Button("Show All");
+
+        showAllButton.setStyle("-fx-background-color: #194b70;"
+                + "-fx-text-fill: white;"
+                + "-fx-font-weight: bold;"
+                + "-fx-cursor: hand;");
+
+        HBox filterBar = new HBox(15);
+
+        filterBar.setAlignment(Pos.CENTER_LEFT);
+
+        filterBar.getChildren().addAll(
+                dateLabel, datePicker, showAllButton);
+
+        // Appointment table
+        TableView<Appointment> table = new TableView<>();
+
         TableColumn<Appointment, String> doctorColumn =
                 new TableColumn<>("Doctor");
 
         doctorColumn.setCellValueFactory(
                 new PropertyValueFactory<>("doctor"));
 
-        // Date column
         TableColumn<Appointment, String> dateColumn =
                 new TableColumn<>("Date");
 
         dateColumn.setCellValueFactory(
                 new PropertyValueFactory<>("date"));
 
-        // Time column
         TableColumn<Appointment, String> timeColumn =
                 new TableColumn<>("Time");
 
         timeColumn.setCellValueFactory(
                 new PropertyValueFactory<>("time"));
 
-        // Status column
         TableColumn<Appointment, String> statusColumn =
                 new TableColumn<>("Status");
 
         statusColumn.setCellValueFactory(
                 new PropertyValueFactory<>("status"));
 
-        // Add columns to the table
-        appointmentTable.getColumns().add(doctorColumn);
-        appointmentTable.getColumns().add(dateColumn);
-        appointmentTable.getColumns().add(timeColumn);
-        appointmentTable.getColumns().add(statusColumn);
+        table.getColumns().addAll(
+                doctorColumn,
+                dateColumn,
+                timeColumn,
+                statusColumn);
 
-        appointmentTable.setColumnResizePolicy(
+        table.setColumnResizePolicy(
                 TableView.CONSTRAINED_RESIZE_POLICY_ALL_COLUMNS);
 
-        appointmentTable.setPrefHeight(220);
+        table.setPrefHeight(230);
 
-        // Temporary sample appointments
-        appointmentTable.getItems().addAll(
-                new Appointment("Dr. Smith", "12/03/2026",
-                        "9:00 AM", "Available"),
+        table.setPlaceholder(
+                new Label("No appointments found for this date."));
 
-                new Appointment("Dr. Ahmed", "12/03/2026",
-                        "10:00 AM", "Booked"),
+        // Temporary sample appointment data
+        ObservableList<Appointment> appointments =
+                FXCollections.observableArrayList(
 
-                new Appointment("Dr. Johnson", "12/03/2026",
-                        "11:00 AM", "Available"),
+                        new Appointment("Dr. Smith",
+                                "12/03/2026",
+                                "9:00 AM",
+                                "Available"),
 
-                new Appointment("Dr. Smith", "12/04/2026",
-                        "1:00 PM", "Available")
-        );
+                        new Appointment("Dr. Ahmed",
+                                "12/03/2026",
+                                "10:00 AM",
+                                "Booked"),
 
-        // Schedule container
-        VBox scheduleBox = new VBox(15);
+                        new Appointment("Dr. Johnson",
+                                "12/03/2026",
+                                "11:00 AM",
+                                "Available"),
 
-        scheduleBox.setPadding(new Insets(25));
+                        new Appointment("Dr. Smith",
+                                "12/04/2026",
+                                "1:00 PM",
+                                "Available")
+                );
 
-        scheduleBox.setStyle("-fx-background-color: white;"
-                + "-fx-background-radius: 10;"
-                + "-fx-border-color: #d5dce3;"
-                + "-fx-border-radius: 10;");
+        // Filtered appointment list
+        FilteredList<Appointment> filteredAppointments =
+                new FilteredList<>(appointments);
 
-        scheduleBox.getChildren().addAll(
-                scheduleTitle, description, appointmentTable);
+        table.setItems(filteredAppointments);
+
+        DateTimeFormatter formatter =
+                DateTimeFormatter.ofPattern("MM/dd/yyyy");
+
+        // Filter appointments by selected date
+        datePicker.setOnAction(new EventHandler<ActionEvent>() {
+
+            @Override
+            public void handle(ActionEvent event) {
+
+                LocalDate selectedDate = datePicker.getValue();
+
+                if (selectedDate == null) {
+
+                    filteredAppointments.setPredicate(null);
+
+                } else {
+
+                    String formattedDate =
+                            selectedDate.format(formatter);
+
+                    filteredAppointments.setPredicate(
+                            new java.util.function.Predicate<Appointment>() {
+
+                                @Override
+                                public boolean test(Appointment appointment) {
+
+                                    return appointment.getDate()
+                                            .equals(formattedDate);
+                                }
+                            });
+                }
+            }
+        });
+
+        // Show all appointments
+        showAllButton.setOnAction(new EventHandler<ActionEvent>() {
+
+            @Override
+            public void handle(ActionEvent event) {
+
+                datePicker.setValue(null);
+
+                filteredAppointments.setPredicate(null);
+            }
+        });
+
+        // Schedule layout
+        VBox scheduleSection = new VBox(15);
+
+        scheduleSection.setPadding(new Insets(25));
+
+        scheduleSection.setStyle(
+                "-fx-background-color: white;"
+                        + "-fx-background-radius: 10;"
+                        + "-fx-border-color: #d5dde5;"
+                        + "-fx-border-radius: 10;");
+
+        scheduleSection.getChildren().addAll(
+                scheduleTitle,
+                description,
+                filterBar,
+                table);
 
         // Footer
         Label footer = new Label("Clinic Scheduling System");
@@ -122,11 +215,11 @@ public class ScheduleGUI extends Application {
         footer.setStyle("-fx-text-fill: gray;"
                 + "-fx-font-size: 13px;");
 
-        VBox footerBox = new VBox(footer);
+        HBox footerBox = new HBox(footer);
 
         footerBox.setAlignment(Pos.CENTER);
 
-        // Main application layout
+        // Main layout
         VBox layout = new VBox(20);
 
         layout.setPadding(new Insets(25));
@@ -134,9 +227,11 @@ public class ScheduleGUI extends Application {
         layout.setStyle("-fx-background-color: #f1f6fa;");
 
         layout.getChildren().addAll(
-                header, scheduleBox, footerBox);
+                header,
+                scheduleSection,
+                footerBox);
 
-        Scene scene = new Scene(layout, 800, 550);
+        Scene scene = new Scene(layout, 800, 600);
 
         primaryStage.setTitle("Clinic Scheduling App");
         primaryStage.setScene(scene);
