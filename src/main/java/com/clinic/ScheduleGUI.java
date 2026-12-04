@@ -11,7 +11,6 @@ import javafx.geometry.Pos;
 import javafx.geometry.Insets;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
-import javafx.collections.transformation.FilteredList;
 import javafx.event.ActionEvent;
 import javafx.event.EventHandler;
 
@@ -19,6 +18,13 @@ import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 
 public class ScheduleGUI extends Application {
+
+    private TableView<Appointment> table;
+    private ObservableList<Appointment> appointments;
+
+    private DatePicker datePicker;
+    private ComboBox<String> doctorFilter;
+    private ComboBox<String> statusFilter;
 
     @Override
     public void start(Stage primaryStage) {
@@ -36,159 +42,191 @@ public class ScheduleGUI extends Application {
                 + "-fx-text-fill: white;");
 
         VBox header = new VBox(8);
-
         header.setPadding(new Insets(25));
+
         header.setStyle("-fx-background-color: #194b70;"
                 + "-fx-background-radius: 10;");
 
         header.getChildren().addAll(title, subtitle);
 
-        // Appointment section
+        // Schedule section
         Label scheduleTitle = new Label("Appointment Schedule");
 
         scheduleTitle.setStyle("-fx-font-size: 22px;"
                 + "-fx-font-weight: bold;");
 
-        Label description = new Label(
-                "Find your next clinic appointment.");
+        Label description =
+                new Label("Find your next clinic appointment.");
 
-        // Date selection
+        // Date filter
         Label dateLabel = new Label("Select Date:");
 
-        DatePicker datePicker = new DatePicker();
+        datePicker = new DatePicker();
+        datePicker.setPromptText("Choose date");
 
-        datePicker.setPromptText("Choose a date");
-        datePicker.setEditable(false);
+        // Doctor filter
+        Label doctorLabel = new Label("Doctor:");
 
+        doctorFilter = new ComboBox<String>();
+
+        doctorFilter.getItems().addAll(
+                "All Doctors",
+                "Dr. Smith",
+                "Dr. Ahmed",
+                "Dr. Johnson"
+        );
+
+        doctorFilter.setValue("All Doctors");
+
+        // Status filter
+        Label statusLabel = new Label("Status:");
+
+        statusFilter = new ComboBox<String>();
+
+        statusFilter.getItems().addAll(
+                "All Statuses",
+                "Available",
+                "Booked"
+        );
+
+        statusFilter.setValue("All Statuses");
+
+        // Show All button
         Button showAllButton = new Button("Show All");
 
-        showAllButton.setStyle("-fx-background-color: #194b70;"
-                + "-fx-text-fill: white;"
-                + "-fx-font-weight: bold;"
-                + "-fx-cursor: hand;");
+        showAllButton.setStyle(
+                "-fx-background-color: #194b70;"
+                        + "-fx-text-fill: white;"
+                        + "-fx-font-weight: bold;"
+        );
 
-        HBox filterBar = new HBox(15);
+        // Filter layouts
+        HBox dateRow = new HBox(15);
 
-        filterBar.setAlignment(Pos.CENTER_LEFT);
+        dateRow.setAlignment(Pos.CENTER_LEFT);
 
-        filterBar.getChildren().addAll(
-                dateLabel, datePicker, showAllButton);
+        dateRow.getChildren().addAll(
+                dateLabel,
+                datePicker,
+                showAllButton
+        );
+
+        HBox filterRow = new HBox(15);
+
+        filterRow.setAlignment(Pos.CENTER_LEFT);
+
+        filterRow.getChildren().addAll(
+                doctorLabel,
+                doctorFilter,
+                statusLabel,
+                statusFilter
+        );
 
         // Appointment table
-        TableView<Appointment> table = new TableView<>();
+        table = new TableView<Appointment>();
 
         TableColumn<Appointment, String> doctorColumn =
-                new TableColumn<>("Doctor");
+                new TableColumn<Appointment, String>("Doctor");
 
         doctorColumn.setCellValueFactory(
-                new PropertyValueFactory<>("doctor"));
+                new PropertyValueFactory<Appointment, String>("doctor")
+        );
 
         TableColumn<Appointment, String> dateColumn =
-                new TableColumn<>("Date");
+                new TableColumn<Appointment, String>("Date");
 
         dateColumn.setCellValueFactory(
-                new PropertyValueFactory<>("date"));
+                new PropertyValueFactory<Appointment, String>("date")
+        );
 
         TableColumn<Appointment, String> timeColumn =
-                new TableColumn<>("Time");
+                new TableColumn<Appointment, String>("Time");
 
         timeColumn.setCellValueFactory(
-                new PropertyValueFactory<>("time"));
+                new PropertyValueFactory<Appointment, String>("time")
+        );
 
         TableColumn<Appointment, String> statusColumn =
-                new TableColumn<>("Status");
+                new TableColumn<Appointment, String>("Status");
 
         statusColumn.setCellValueFactory(
-                new PropertyValueFactory<>("status"));
+                new PropertyValueFactory<Appointment, String>("status")
+        );
 
-        table.getColumns().addAll(
-                doctorColumn,
-                dateColumn,
-                timeColumn,
-                statusColumn);
+        table.getColumns().add(doctorColumn);
+        table.getColumns().add(dateColumn);
+        table.getColumns().add(timeColumn);
+        table.getColumns().add(statusColumn);
 
         table.setColumnResizePolicy(
-                TableView.CONSTRAINED_RESIZE_POLICY_ALL_COLUMNS);
+                TableView.CONSTRAINED_RESIZE_POLICY
+        );
 
         table.setPrefHeight(230);
 
         table.setPlaceholder(
-                new Label("No appointments found for this date."));
+                new Label("No appointments found.")
+        );
 
         // Temporary sample appointment data
-        ObservableList<Appointment> appointments =
-                FXCollections.observableArrayList(
+        appointments = FXCollections.observableArrayList();
 
-                        new Appointment("Dr. Smith",
-                                "12/03/2026",
-                                "9:00 AM",
-                                "Available"),
+        appointments.add(new Appointment(
+                "Dr. Smith", "12/03/2026",
+                "9:00 AM", "Available"));
 
-                        new Appointment("Dr. Ahmed",
-                                "12/03/2026",
-                                "10:00 AM",
-                                "Booked"),
+        appointments.add(new Appointment(
+                "Dr. Ahmed", "12/03/2026",
+                "10:00 AM", "Booked"));
 
-                        new Appointment("Dr. Johnson",
-                                "12/03/2026",
-                                "11:00 AM",
-                                "Available"),
+        appointments.add(new Appointment(
+                "Dr. Johnson", "12/03/2026",
+                "11:00 AM", "Available"));
 
-                        new Appointment("Dr. Smith",
-                                "12/04/2026",
-                                "1:00 PM",
-                                "Available")
-                );
+        appointments.add(new Appointment(
+                "Dr. Smith", "12/04/2026",
+                "1:00 PM", "Available"));
 
-        // Filtered appointment list
-        FilteredList<Appointment> filteredAppointments =
-                new FilteredList<>(appointments);
+        table.setItems(appointments);
 
-        table.setItems(filteredAppointments);
-
-        DateTimeFormatter formatter =
-                DateTimeFormatter.ofPattern("MM/dd/yyyy");
-
-        // Filter appointments by selected date
+        // Date filter event
         datePicker.setOnAction(new EventHandler<ActionEvent>() {
 
             @Override
             public void handle(ActionEvent event) {
-
-                LocalDate selectedDate = datePicker.getValue();
-
-                if (selectedDate == null) {
-
-                    filteredAppointments.setPredicate(null);
-
-                } else {
-
-                    String formattedDate =
-                            selectedDate.format(formatter);
-
-                    filteredAppointments.setPredicate(
-                            new java.util.function.Predicate<Appointment>() {
-
-                                @Override
-                                public boolean test(Appointment appointment) {
-
-                                    return appointment.getDate()
-                                            .equals(formattedDate);
-                                }
-                            });
-                }
+                filterAppointments();
             }
         });
 
-        // Show all appointments
+        // Doctor filter event
+        doctorFilter.setOnAction(new EventHandler<ActionEvent>() {
+
+            @Override
+            public void handle(ActionEvent event) {
+                filterAppointments();
+            }
+        });
+
+        // Status filter event
+        statusFilter.setOnAction(new EventHandler<ActionEvent>() {
+
+            @Override
+            public void handle(ActionEvent event) {
+                filterAppointments();
+            }
+        });
+
+        // Reset all filters
         showAllButton.setOnAction(new EventHandler<ActionEvent>() {
 
             @Override
             public void handle(ActionEvent event) {
 
                 datePicker.setValue(null);
+                doctorFilter.setValue("All Doctors");
+                statusFilter.setValue("All Statuses");
 
-                filteredAppointments.setPredicate(null);
+                table.setItems(appointments);
             }
         });
 
@@ -200,42 +238,87 @@ public class ScheduleGUI extends Application {
         scheduleSection.setStyle(
                 "-fx-background-color: white;"
                         + "-fx-background-radius: 10;"
-                        + "-fx-border-color: #d5dde5;"
-                        + "-fx-border-radius: 10;");
+                        + "-fx-border-color: #d5dce3;"
+                        + "-fx-border-radius: 10;"
+        );
 
         scheduleSection.getChildren().addAll(
                 scheduleTitle,
                 description,
-                filterBar,
-                table);
+                dateRow,
+                filterRow,
+                table
+        );
 
         // Footer
         Label footer = new Label("Clinic Scheduling System");
 
-        footer.setStyle("-fx-text-fill: gray;"
-                + "-fx-font-size: 13px;");
+        footer.setStyle(
+                "-fx-font-size: 13px;"
+                        + "-fx-text-fill: gray;"
+        );
 
-        HBox footerBox = new HBox(footer);
-
-        footerBox.setAlignment(Pos.CENTER);
+        HBox footerLayout = new HBox(footer);
+        footerLayout.setAlignment(Pos.CENTER);
 
         // Main layout
         VBox layout = new VBox(20);
 
         layout.setPadding(new Insets(25));
 
-        layout.setStyle("-fx-background-color: #f1f6fa;");
+        layout.setStyle(
+                "-fx-background-color: #f1f6fa;"
+        );
 
         layout.getChildren().addAll(
                 header,
                 scheduleSection,
-                footerBox);
+                footerLayout
+        );
 
-        Scene scene = new Scene(layout, 800, 600);
+        Scene scene = new Scene(layout, 850, 650);
 
         primaryStage.setTitle("Clinic Scheduling App");
         primaryStage.setScene(scene);
         primaryStage.show();
+    }
+
+    // Filter appointments by date, doctor, and status
+    private void filterAppointments() {
+
+        ObservableList<Appointment> filteredAppointments =
+                FXCollections.observableArrayList();
+
+        LocalDate selectedDate = datePicker.getValue();
+
+        String selectedDoctor = doctorFilter.getValue();
+        String selectedStatus = statusFilter.getValue();
+
+        DateTimeFormatter formatter =
+                DateTimeFormatter.ofPattern("MM/dd/yyyy");
+
+        for (Appointment appointment : appointments) {
+
+            boolean dateMatches =
+                    selectedDate == null
+                            || appointment.getDate().equals(
+                            selectedDate.format(formatter));
+
+            boolean doctorMatches =
+                    "All Doctors".equals(selectedDoctor)
+                            || appointment.getDoctor().equals(selectedDoctor);
+
+            boolean statusMatches =
+                    "All Statuses".equals(selectedStatus)
+                            || appointment.getStatus().equals(selectedStatus);
+
+            if (dateMatches && doctorMatches && statusMatches) {
+
+                filteredAppointments.add(appointment);
+            }
+        }
+
+        table.setItems(filteredAppointments);
     }
 
     public static void main(String[] args) {
