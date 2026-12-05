@@ -7,12 +7,15 @@ import javafx.scene.control.*;
 import javafx.scene.control.cell.PropertyValueFactory;
 import javafx.scene.layout.VBox;
 import javafx.scene.layout.HBox;
+import javafx.scene.layout.GridPane;
 import javafx.geometry.Pos;
 import javafx.geometry.Insets;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.event.ActionEvent;
 import javafx.event.EventHandler;
+import javafx.beans.value.ChangeListener;
+import javafx.beans.value.ObservableValue;
 
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
@@ -25,6 +28,12 @@ public class ScheduleGUI extends Application {
     private DatePicker datePicker;
     private ComboBox<String> doctorFilter;
     private ComboBox<String> statusFilter;
+
+    // Selected appointment details
+    private Label doctorDetails;
+    private Label dateDetails;
+    private Label timeDetails;
+    private Label statusDetails;
 
     @Override
     public void start(Stage primaryStage) {
@@ -42,6 +51,7 @@ public class ScheduleGUI extends Application {
                 + "-fx-text-fill: white;");
 
         VBox header = new VBox(8);
+
         header.setPadding(new Insets(25));
 
         header.setStyle("-fx-background-color: #194b70;"
@@ -100,7 +110,7 @@ public class ScheduleGUI extends Application {
                         + "-fx-font-weight: bold;"
         );
 
-        // Filter layouts
+        // Date filter layout
         HBox dateRow = new HBox(15);
 
         dateRow.setAlignment(Pos.CENTER_LEFT);
@@ -111,6 +121,7 @@ public class ScheduleGUI extends Application {
                 showAllButton
         );
 
+        // Doctor and status filter layout
         HBox filterRow = new HBox(15);
 
         filterRow.setAlignment(Pos.CENTER_LEFT);
@@ -162,7 +173,7 @@ public class ScheduleGUI extends Application {
                 TableView.CONSTRAINED_RESIZE_POLICY
         );
 
-        table.setPrefHeight(230);
+        table.setPrefHeight(200);
 
         table.setPlaceholder(
                 new Label("No appointments found.")
@@ -188,6 +199,76 @@ public class ScheduleGUI extends Application {
                 "1:00 PM", "Available"));
 
         table.setItems(appointments);
+
+        // Appointment details section
+        Label detailsTitle =
+                new Label("Selected Appointment Details");
+
+        detailsTitle.setStyle(
+                "-fx-font-size: 20px;"
+                        + "-fx-font-weight: bold;"
+        );
+
+        Label detailsDescription =
+                new Label("Select an appointment from the table.");
+
+        detailsDescription.setStyle(
+                "-fx-text-fill: gray;"
+        );
+
+        doctorDetails = new Label("Not selected");
+        dateDetails = new Label("Not selected");
+        timeDetails = new Label("Not selected");
+        statusDetails = new Label("Not selected");
+
+        GridPane detailsGrid = new GridPane();
+
+        detailsGrid.setHgap(25);
+        detailsGrid.setVgap(12);
+
+        detailsGrid.add(new Label("Doctor:"), 0, 0);
+        detailsGrid.add(doctorDetails, 1, 0);
+
+        detailsGrid.add(new Label("Date:"), 0, 1);
+        detailsGrid.add(dateDetails, 1, 1);
+
+        detailsGrid.add(new Label("Time:"), 0, 2);
+        detailsGrid.add(timeDetails, 1, 2);
+
+        detailsGrid.add(new Label("Status:"), 0, 3);
+        detailsGrid.add(statusDetails, 1, 3);
+
+        VBox detailsSection = new VBox(12);
+
+        detailsSection.setPadding(new Insets(20));
+
+        detailsSection.setStyle(
+                "-fx-background-color: #f1f6fa;"
+                        + "-fx-background-radius: 8;"
+                        + "-fx-border-color: #d5dce3;"
+                        + "-fx-border-radius: 8;"
+        );
+
+        detailsSection.getChildren().addAll(
+                detailsTitle,
+                detailsDescription,
+                detailsGrid
+        );
+
+        // Listen for appointment selection
+        table.getSelectionModel()
+                .selectedItemProperty()
+                .addListener(new ChangeListener<Appointment>() {
+
+                    @Override
+                    public void changed(
+                            ObservableValue<? extends Appointment> observable,
+                            Appointment oldValue,
+                            Appointment newValue) {
+
+                        updateAppointmentDetails(newValue);
+                    }
+                });
 
         // Date filter event
         datePicker.setOnAction(new EventHandler<ActionEvent>() {
@@ -226,7 +307,11 @@ public class ScheduleGUI extends Application {
                 doctorFilter.setValue("All Doctors");
                 statusFilter.setValue("All Statuses");
 
+                table.getSelectionModel().clearSelection();
+
                 table.setItems(appointments);
+
+                updateAppointmentDetails(null);
             }
         });
 
@@ -247,7 +332,8 @@ public class ScheduleGUI extends Application {
                 description,
                 dateRow,
                 filterRow,
-                table
+                table,
+                detailsSection
         );
 
         // Footer
@@ -259,6 +345,7 @@ public class ScheduleGUI extends Application {
         );
 
         HBox footerLayout = new HBox(footer);
+
         footerLayout.setAlignment(Pos.CENTER);
 
         // Main layout
@@ -276,7 +363,11 @@ public class ScheduleGUI extends Application {
                 footerLayout
         );
 
-        Scene scene = new Scene(layout, 850, 650);
+        ScrollPane scrollPane = new ScrollPane(layout);
+
+        scrollPane.setFitToWidth(true);
+
+        Scene scene = new Scene(scrollPane, 850, 850);
 
         primaryStage.setTitle("Clinic Scheduling App");
         primaryStage.setScene(scene);
@@ -318,7 +409,47 @@ public class ScheduleGUI extends Application {
             }
         }
 
+        table.getSelectionModel().clearSelection();
+
         table.setItems(filteredAppointments);
+
+        updateAppointmentDetails(null);
+    }
+
+    // Display the selected appointment information
+    private void updateAppointmentDetails(Appointment appointment) {
+
+        if (appointment == null) {
+
+            doctorDetails.setText("Not selected");
+            dateDetails.setText("Not selected");
+            timeDetails.setText("Not selected");
+            statusDetails.setText("Not selected");
+
+            statusDetails.setStyle("-fx-text-fill: gray;");
+
+        } else {
+
+            doctorDetails.setText(appointment.getDoctor());
+            dateDetails.setText(appointment.getDate());
+            timeDetails.setText(appointment.getTime());
+            statusDetails.setText(appointment.getStatus());
+
+            if ("Available".equals(appointment.getStatus())) {
+
+                statusDetails.setStyle(
+                        "-fx-text-fill: green;"
+                                + "-fx-font-weight: bold;"
+                );
+
+            } else {
+
+                statusDetails.setStyle(
+                        "-fx-text-fill: red;"
+                                + "-fx-font-weight: bold;"
+                );
+            }
+        }
     }
 
     public static void main(String[] args) {

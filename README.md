@@ -99,3 +99,24 @@ Java clinic scheduling app with a graphical client, multithreaded server, and sh
 
 ![Day 5 - Schedule GUI](screenshots/day5-schedule-gui.png)
 
+
+### Day 6 - December 5, 2026
+
+**Developer:** Kassim Wasel
+
+**Role:** JavaFX Schedule Screen
+
+#### Completed Tasks
+- Added a selected appointment details section.
+- Displayed the selected doctor's name, date, time, and status.
+- Added a selection listener to update appointment details automatically.
+- Added green status text for available appointments and red for booked appointments.
+- Added scrolling to support the larger interface.
+- Verified doctor filtering and appointment selection.
+- Maintained the previous appointment filtering features.
+
+#### Screenshot
+
+![Day 6 - Schedule GUI](screenshots/day6-schedule-gui.png)
+
+
