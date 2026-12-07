@@ -1,36 +1,70 @@
-# clinic-scheduling-app
-Java clinic scheduling app with a graphical client, multithreaded server, and shared database for viewing, booking, and canceling appointments.
+# Clinic Scheduling App
 
+Java clinic scheduling app with a graphical client, multithreaded server, and shared SQLite database for viewing, booking, and canceling appointments.
 
-### November 30 — First available appointments
+## Database Development Progress
 
-Created the clinic database and loaded sample data. The availability query shows two openings with Dr. Taylor on December 10 at 9:00 AM and 9:30 AM.
+**Developer:** Mohamad Hamida  
+**Role:** SQLite database and booking rules
 
-![Query showing Dr. Taylor’s two available appointments](docs/screenshots/day-01-availability.png)
+### Step 1 — Design the SQLite database
 
-### December 1 — Java booking and cancellation rules
+I created four tables in `database/schema.sql` to store patients, providers, time slots, and bookings. Foreign keys connect each slot to a provider and each booking to a patient and a slot.
 
-Ran `BookingDemo` in IntelliJ against SQLite. Alex’s reservation disappeared
-from the available schedule and appeared in his appointment list. Jordan
-could book the same slot only after Alex canceled it.
+**Why:** A slot is a time the provider offers. A booking is a patient's reservation for that time. By storing them separately, the app can remove a booking and make the original slot available again.
 
-![Booking and cancellation demo output](docs/screenshots/dec-01-booking-rules.png)
+![SQLite schema showing the time slots, bookings, and their constraints](docs/screenshots/step1-database-schema.png)
 
-### December 2 - Run the SQLite booking demo
+### Step 2 — Load sample data and query available slots
+
+I used `database/seed.sql` to add two fictional patients, Dr. Taylor, and two appointment slots. I ran a query that returned the 9:00 AM and 9:30 AM openings.
+
+**Why:** The sample data gives everyone on the team the same starting schedule so they can reproduce the demo.
+
+![SQLite query showing Dr. Taylor's two available appointments](docs/screenshots/step2-availability.png)
+
+### Step 3 — Read availability and patient appointments from Java
+
+I wrote `listAvailableSlots` and `listMyAppointments` in `BookingRepository.java`. The availability query filters by provider ID and uses `NOT EXISTS` to skip booked slots. The appointments query filters by patient ID and returns the booking ID used for cancellation.
+
+**Why:** The server can show a provider's current openings and look up the reservations for a specific patient.
+
+![Java query that lists a provider's unbooked appointment slots](docs/screenshots/step3-availability-query.png)
+
+### Step 4 — Enforce booking and cancellation rules
+
+I wrote `bookSlot` and `cancelBooking`. SQLite enforces one booking per slot with a `UNIQUE` constraint on `bookings.slot_id`. When a slot is already booked, the insert skips it and `bookSlot` returns `false`. The cancel method deletes a reservation only when both the booking ID and patient ID match.
+
+**Why:** Two clients can both see the same opening before either books it. SQLite enforces the rule when the reservation is saved.
+
+![Java methods for booking a slot and canceling a patient's reservation](docs/screenshots/step4-booking-rules.png)
+
+### Step 5 — Run the booking demo
+
+I ran `BookingDemo` in IntelliJ. When Alex booked 9:00 AM, the slot disappeared from availability and appeared in his appointment list. Jordan's attempts to book the same slot and cancel Alex's reservation both failed. After Alex canceled, Jordan booked the reopened slot.
+
+**Why:** The demo shows how all four database operations work together. It rolls back its changes at the end so the same scenario can be run again.
+
+![IntelliJ output showing booking, duplicate rejection, cancellation, and rebooking](docs/screenshots/step5-booking-rules.png)
+
+## Run the SQLite booking demo
 
 1. Open the repository in IntelliJ as a Maven project and select JDK 17 or newer.
-2. From the repository root, create the local SQLite database and load the sample data:
+2. From the repository root, create the local SQLite database and load the sample data.
 
    ```bash
    sqlite3 -bail database/clinic.db < database/schema.sql
    sqlite3 -bail database/clinic.db < database/seed.sql
    ```
 
-3. Open [`BookingDemo.java`](src/main/java/clinic/database/BookingDemo.java) and click the green Run button beside `main`. Use the repository root as the working directory.
+3. Run [`BookingDemo.java`](src/main/java/clinic/database/BookingDemo.java) from IntelliJ. Use the repository root as the working directory and make sure slot 1 is open before starting.
 
-With the sample data and slot 1 open, Alex’s booking removes the 9:00 AM slot from the available schedule. Jordan can book that slot only after Alex cancels. The demo rolls back its changes at the end so you can run it again.
+## Server Development Progress
 
-### December 6 — Multithreaded server
+**Developer:** Waseem  
+**Role:** Multithreaded Java server
+
+### Multithreaded server
 
 Added `clinic.server.ClinicServer`. It listens on port 5000 and runs each
 connected client on its own thread from a thread pool. Each thread has its
