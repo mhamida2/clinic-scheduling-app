@@ -1,9 +1,10 @@
 # clinic-scheduling-app
+
 Java clinic scheduling app with a graphical client, multithreaded server, and shared database for viewing, booking, and canceling appointments.
 
 ## Development Progress
 
-### Day 1 - November 30, 2026
+### Step 1 
 
 **Developer:** Kassim Wasel
 
@@ -19,8 +20,11 @@ Java clinic scheduling app with a graphical client, multithreaded server, and sh
 
 #### Screenshot
 
-![Day 1 - Schedule GUI](screenshots/schedule-gui.png)
-### Day 2 - December 1, 2026
+![Step 1 - Schedule GUI](screenshots/step1-schedule-gui.png)
+
+---
+
+### Step 2
 
 **Developer:** Kassim Wasel
 
@@ -37,8 +41,11 @@ Java clinic scheduling app with a graphical client, multithreaded server, and sh
 
 #### Screenshot
 
-![Day 2 - Schedule GUI](screenshots/day2-schedule-gui.png)
-### Day 3 - December 2, 2026
+![Step 2 - Schedule GUI](screenshots/step2-schedule-gui.png)
+
+---
+
+### Step 3
 
 **Developer:** Kassim Wasel
 
@@ -56,10 +63,11 @@ Java clinic scheduling app with a graphical client, multithreaded server, and sh
 
 #### Screenshot
 
-![Day 3 - Schedule GUI](screenshots/day3-schedule-gui.png)
+![Step 3 - Schedule GUI](screenshots/step3-schedule-gui.png)
 
+---
 
-### Day 4 - December 3, 2026
+### Step 4 
 
 **Developer:** Kassim Wasel
 
@@ -76,10 +84,11 @@ Java clinic scheduling app with a graphical client, multithreaded server, and sh
 
 #### Screenshot
 
-![Day 4 - Schedule GUI](screenshots/day4-schedule-gui.png)
+![Step 4 - Schedule GUI](screenshots/step4-schedule-gui.png)
 
+---
 
-### Day 5 - December 4, 2026
+### Step 5 
 
 **Developer:** Kassim Wasel
 
@@ -97,16 +106,18 @@ Java clinic scheduling app with a graphical client, multithreaded server, and sh
 
 #### Screenshot
 
-![Day 5 - Schedule GUI](screenshots/day5-schedule-gui.png)
+![Step 5 - Schedule GUI](screenshots/step5-schedule-gui.png)
 
+---
 
-### Day 6 - December 5, 2026
+### Step 6 
 
 **Developer:** Kassim Wasel
 
 **Role:** JavaFX Schedule Screen
 
 #### Completed Tasks
+
 - Added a selected appointment details section.
 - Displayed the selected doctor's name, date, time, and status.
 - Added a selection listener to update appointment details automatically.
@@ -117,6 +128,38 @@ Java clinic scheduling app with a graphical client, multithreaded server, and sh
 
 #### Screenshot
 
-![Day 6 - Schedule GUI](screenshots/day6-schedule-gui.png)
+![Step 6 - Schedule GUI](screenshots/step6-schedule-gui.png)
 
+---
 
+### Step 7 
+
+**Developer:** Kassim Wasel
+
+**Role:** JavaFX Schedule Screen
+
+#### Completed Tasks
+
+- Added a Book Appointment button.
+- Added a booking confirmation dialog.
+- Implemented local appointment booking.
+- Updated the appointment status from Available to Booked.
+- Disabled the booking button when no appointment is selected.
+- Disabled the booking button for booked appointments.
+- Added a successful booking message.
+- Updated the appointment table automatically after booking.
+- Successfully tested the local booking feature.
+
+#### Screenshots
+
+**Booking Success Dialog**
+
+![Step 7 - Booking Confirmation](screenshots/step7-booking-confirmation.png)
+
+**Updated Appointment Schedule**
+
+![Step 7 - Schedule GUI](screenshots/step7-schedule-gui.png)
+
+#### Current Status
+
+Appointment booking currently uses temporary local data. Server and database integration will be completed in later development steps.

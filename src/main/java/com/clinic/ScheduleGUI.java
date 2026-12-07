@@ -19,6 +19,7 @@ import javafx.beans.value.ObservableValue;
 
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
+import java.util.Optional;
 
 public class ScheduleGUI extends Application {
 
@@ -29,11 +30,14 @@ public class ScheduleGUI extends Application {
     private ComboBox<String> doctorFilter;
     private ComboBox<String> statusFilter;
 
-    // Selected appointment details
     private Label doctorDetails;
     private Label dateDetails;
     private Label timeDetails;
     private Label statusDetails;
+
+    // Day 7: Booking controls
+    private Button bookButton;
+    private Label bookingMessage;
 
     @Override
     public void start(Stage primaryStage) {
@@ -110,7 +114,6 @@ public class ScheduleGUI extends Application {
                         + "-fx-font-weight: bold;"
         );
 
-        // Date filter layout
         HBox dateRow = new HBox(15);
 
         dateRow.setAlignment(Pos.CENTER_LEFT);
@@ -121,7 +124,6 @@ public class ScheduleGUI extends Application {
                 showAllButton
         );
 
-        // Doctor and status filter layout
         HBox filterRow = new HBox(15);
 
         filterRow.setAlignment(Pos.CENTER_LEFT);
@@ -238,6 +240,33 @@ public class ScheduleGUI extends Application {
         detailsGrid.add(new Label("Status:"), 0, 3);
         detailsGrid.add(statusDetails, 1, 3);
 
+        // Day 7: Book Appointment button
+        bookButton = new Button("Book Appointment");
+
+        bookButton.setStyle(
+                "-fx-background-color: #194b70;"
+                        + "-fx-text-fill: white;"
+                        + "-fx-font-weight: bold;"
+                        + "-fx-font-size: 14px;"
+                        + "-fx-padding: 10 20 10 20;"
+                        + "-fx-background-radius: 6;"
+        );
+
+        bookButton.setDisable(true);
+
+        bookingMessage = new Label("");
+
+        bookingMessage.setWrapText(true);
+
+        // Booking button event
+        bookButton.setOnAction(new EventHandler<ActionEvent>() {
+
+            @Override
+            public void handle(ActionEvent event) {
+                bookAppointment();
+            }
+        });
+
         VBox detailsSection = new VBox(12);
 
         detailsSection.setPadding(new Insets(20));
@@ -252,10 +281,12 @@ public class ScheduleGUI extends Application {
         detailsSection.getChildren().addAll(
                 detailsTitle,
                 detailsDescription,
-                detailsGrid
+                detailsGrid,
+                bookButton,
+                bookingMessage
         );
 
-        // Listen for appointment selection
+        // Appointment selection listener
         table.getSelectionModel()
                 .selectedItemProperty()
                 .addListener(new ChangeListener<Appointment>() {
@@ -265,6 +296,8 @@ public class ScheduleGUI extends Application {
                             ObservableValue<? extends Appointment> observable,
                             Appointment oldValue,
                             Appointment newValue) {
+
+                        bookingMessage.setText("");
 
                         updateAppointmentDetails(newValue);
                     }
@@ -312,6 +345,8 @@ public class ScheduleGUI extends Application {
                 table.setItems(appointments);
 
                 updateAppointmentDetails(null);
+
+                bookingMessage.setText("");
             }
         });
 
@@ -374,7 +409,7 @@ public class ScheduleGUI extends Application {
         primaryStage.show();
     }
 
-    // Filter appointments by date, doctor, and status
+    // Filter appointments
     private void filterAppointments() {
 
         ObservableList<Appointment> filteredAppointments =
@@ -414,9 +449,11 @@ public class ScheduleGUI extends Application {
         table.setItems(filteredAppointments);
 
         updateAppointmentDetails(null);
+
+        bookingMessage.setText("");
     }
 
-    // Display the selected appointment information
+    // Display selected appointment information
     private void updateAppointmentDetails(Appointment appointment) {
 
         if (appointment == null) {
@@ -427,6 +464,8 @@ public class ScheduleGUI extends Application {
             statusDetails.setText("Not selected");
 
             statusDetails.setStyle("-fx-text-fill: gray;");
+
+            bookButton.setDisable(true);
 
         } else {
 
@@ -442,14 +481,119 @@ public class ScheduleGUI extends Application {
                                 + "-fx-font-weight: bold;"
                 );
 
+                bookButton.setDisable(false);
+
             } else {
 
                 statusDetails.setStyle(
                         "-fx-text-fill: red;"
                                 + "-fx-font-weight: bold;"
                 );
+
+                bookButton.setDisable(true);
             }
         }
+    }
+
+    // Day 7: Book selected appointment
+    private void bookAppointment() {
+
+        Appointment selectedAppointment =
+                table.getSelectionModel().getSelectedItem();
+
+        // Check if an appointment is selected
+        if (selectedAppointment == null) {
+
+            showAlert(
+                    Alert.AlertType.WARNING,
+                    "No Appointment Selected",
+                    "Please select an appointment first."
+            );
+
+            return;
+        }
+
+        // Prevent booking unavailable appointments
+        if (!"Available".equals(selectedAppointment.getStatus())) {
+
+            showAlert(
+                    Alert.AlertType.WARNING,
+                    "Appointment Unavailable",
+                    "This appointment is not available."
+            );
+
+            return;
+        }
+
+        // Booking confirmation
+        Alert confirmation = new Alert(
+                Alert.AlertType.CONFIRMATION
+        );
+
+        confirmation.setTitle("Confirm Appointment");
+
+        confirmation.setHeaderText(
+                "Would you like to book this appointment?"
+        );
+
+        confirmation.setContentText(
+                "Doctor: " + selectedAppointment.getDoctor()
+                        + "\nDate: " + selectedAppointment.getDate()
+                        + "\nTime: " + selectedAppointment.getTime()
+        );
+
+        Optional<ButtonType> result =
+                confirmation.showAndWait();
+
+        // Book appointment if user confirms
+        if (result.isPresent()
+                && result.get() == ButtonType.OK) {
+
+            selectedAppointment.setStatus("Booked");
+
+            filterAppointments();
+
+            table.refresh();
+
+            if (table.getItems().contains(selectedAppointment)) {
+
+                table.getSelectionModel().select(
+                        selectedAppointment
+                );
+            }
+
+            bookingMessage.setText(
+                    "Appointment booked successfully! (Demo)"
+            );
+
+            bookingMessage.setStyle(
+                    "-fx-text-fill: green;"
+                            + "-fx-font-weight: bold;"
+            );
+
+            showAlert(
+                    Alert.AlertType.INFORMATION,
+                    "Booking Successful",
+                    "Your demo appointment with "
+                            + selectedAppointment.getDoctor()
+                            + " has been booked successfully."
+            );
+        }
+    }
+
+    // Display alert messages
+    private void showAlert(
+            Alert.AlertType alertType,
+            String title,
+            String message) {
+
+        Alert alert = new Alert(alertType);
+
+        alert.setTitle(title);
+        alert.setHeaderText(null);
+        alert.setContentText(message);
+
+        alert.showAndWait();
     }
 
     public static void main(String[] args) {
