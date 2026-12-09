@@ -20,18 +20,91 @@ public class ClinicClient {
     }
 
     public ArrayList<String> getAvailableSlots(int providerId) throws IOException {
-        writer.println("SLOTS " + providerId);
-        ArrayList<String> slots = new ArrayList<>();
-
-        String firstLine = reader.readLine();
-        int count = Integer.parseInt(firstLine.substring(3));
-        for (int i = 0; i < count; i++) {
-            slots.add(reader.readLine());
-        }
-        return slots;
+        return readList("SLOTS " + providerId);
     }
 
-    public void close() throws IOException {
-        socket.close();
+    public ArrayList<String> getMyAppointments(int patientId) throws IOException {
+        return readList("MINE " + patientId);
+    }
+
+    public String bookAppointment(int patientId, int slotId) throws IOException {
+        String answer = sendCommand("BOOK " + patientId + " " + slotId);
+
+        if (answer.equals("OK BOOKED")) {
+            return "Appointment booked!";
+        } else if (answer.equals("ERR SLOT_TAKEN")) {
+            return "Sorry, another patient just took that time. Please pick another one.";
+        } else {
+            return "Could not book: " + answer;
+        }
+    }
+
+    public String cancelAppointment(int patientId, int bookingId) throws IOException {
+        String answer = sendCommand("CANCEL " + patientId + " " + bookingId);
+
+        if (answer.equals("OK CANCELLED")) {
+            return "Appointment canceled.";
+        } else if (answer.equals("ERR NOT_FOUND")) {
+            return "Could not find that appointment.";
+        } else {
+            return "Could not cancel: " + answer;
+        }
+    }
+
+    public void close() {
+        try {
+            writer.println("QUIT");
+            reader.readLine();
+            socket.close();
+        } catch (IOException e) {
+            System.out.println("Connection was already closed.");
+        }
+    }
+
+    private String sendCommand(String command) throws IOException {
+        writer.println(command);
+        String answer = reader.readLine();
+
+        if (answer == null) {
+            throw new IOException("Lost connection to the server.");
+        }
+        return answer;
+    }
+
+    private ArrayList<String> readList(String command) throws IOException {
+        String firstLine = sendCommand(command);
+
+        if (firstLine.startsWith("ERR")) {
+            throw new IOException("Server error: " + firstLine);
+        }
+
+        ArrayList<String> results = new ArrayList<>();
+        int count = Integer.parseInt(firstLine.substring(3));
+
+        for (int i = 0; i < count; i++) {
+            String line = reader.readLine();
+            if (line == null) {
+                throw new IOException("Lost connection to the server.");
+            }
+            results.add(line);
+        }
+        return results;
+    }
+
+    public static void main(String[] args) throws IOException {
+        ClinicClient client = new ClinicClient("localhost", 5000);
+
+        System.out.println("Open slots: " + client.getAvailableSlots(1));
+        System.out.println(client.bookAppointment(1, 1));
+
+        ArrayList<String> mine = client.getMyAppointments(1);
+        System.out.println("My appointments: " + mine);
+
+        if (!mine.isEmpty()) {
+            int bookingId = Integer.parseInt(mine.get(0).split("\\|")[0]);
+            System.out.println(client.cancelAppointment(1, bookingId));
+        }
+
+        client.close();
     }
 }
