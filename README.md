@@ -246,3 +246,51 @@ All tested features worked successfully using local demo data.
 The GUI is prepared for future client/server integration.
 The application currently uses local demo data.
 Live server and database integration are still pending.
+
+## Step 10 - Final GUI Improvements
+
+**Developer:** Kassim Wasel
+
+**Role:** JavaFX Schedule Screen (GUI)
+
+### Completed Features
+
+- Added total appointment counter.
+- Added available appointment counter.
+- Added booked appointment counter.
+- Added personal booking counter.
+- Added My Appointments button.
+- Added color-coded appointment statuses.
+- Improved the GUI layout.
+- Added automatic future appointment dates.
+- Added automatic counter updates.
+- Improved success and error messages.
+
+### Testing
+
+- Successfully launched the final GUI.
+- Verified appointment counters.
+- Tested appointment booking.
+- Tested appointment cancellation.
+- Tested My Appointments filtering.
+- Verified automatic counter updates.
+
+### Screenshots
+
+#### Final Schedule GUI
+![Schedule GUI](screenshots/step10-schedule-gui.png)
+
+#### Empty My Appointments
+![Empty Appointments](screenshots/step10-empty-appointments.png)
+
+#### My Appointments
+![My Appointments](screenshots/step10-my-appointments.png)
+
+#### Cancellation Test
+![Cancellation Test](screenshots/step10-cancellation-test.png)
+
+### Current Status
+
+Standalone GUI development is complete.
+Booking and cancellation work using local demo data.
+Live client/server and database integration are pending.
