@@ -163,3 +163,31 @@ Java clinic scheduling app with a graphical client, multithreaded server, and sh
 #### Current Status
 
 Appointment booking currently uses temporary local data. Server and database integration will be completed in later development steps.
+
+## Step 8 - Appointment Cancellation
+
+**Developer:** Kassim Wasel
+
+**Role:** JavaFX Schedule Screen (GUI)
+
+### Completed Features
+
+- Added a Cancel Appointment button.
+- Added a cancellation confirmation window.
+- Added a cancellation success message.
+- Changed canceled appointments back to Available.
+- Updated the appointment table automatically.
+- Added restrictions to prevent users from canceling other users' appointments.
+- Tested booking and cancellation using local demo data.
+
+### Screenshots
+
+#### Cancellation Confirmation
+![Cancellation Confirmation](screenshots/step8-cancellation-confirmation.png)
+
+#### Cancellation Successful
+![Cancellation Successful](screenshots/step8-cancellation-success.png)
+
+#### Updated Schedule GUI
+![Schedule GUI](screenshots/step8-schedule-gui.png)
+

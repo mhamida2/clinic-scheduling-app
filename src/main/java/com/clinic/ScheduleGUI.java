@@ -20,6 +20,7 @@ import javafx.beans.value.ObservableValue;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.Optional;
+import java.util.ArrayList;
 
 public class ScheduleGUI extends Application {
 
@@ -35,9 +36,13 @@ public class ScheduleGUI extends Application {
     private Label timeDetails;
     private Label statusDetails;
 
-    // Day 7: Booking controls
     private Button bookButton;
+    private Button cancelButton;
     private Label bookingMessage;
+
+    // Appointments booked by the current user
+    private ArrayList<Appointment> myBookings =
+            new ArrayList<Appointment>();
 
     @Override
     public void start(Stage primaryStage) {
@@ -49,7 +54,8 @@ public class ScheduleGUI extends Application {
                 + "-fx-font-weight: bold;"
                 + "-fx-text-fill: white;");
 
-        Label subtitle = new Label("View available appointments");
+        Label subtitle =
+                new Label("View and manage appointments");
 
         subtitle.setStyle("-fx-font-size: 15px;"
                 + "-fx-text-fill: white;");
@@ -64,7 +70,8 @@ public class ScheduleGUI extends Application {
         header.getChildren().addAll(title, subtitle);
 
         // Schedule section
-        Label scheduleTitle = new Label("Appointment Schedule");
+        Label scheduleTitle =
+                new Label("Appointment Schedule");
 
         scheduleTitle.setStyle("-fx-font-size: 22px;"
                 + "-fx-font-weight: bold;");
@@ -240,7 +247,7 @@ public class ScheduleGUI extends Application {
         detailsGrid.add(new Label("Status:"), 0, 3);
         detailsGrid.add(statusDetails, 1, 3);
 
-        // Day 7: Book Appointment button
+        // Step 7: Book Appointment button
         bookButton = new Button("Book Appointment");
 
         bookButton.setStyle(
@@ -254,6 +261,20 @@ public class ScheduleGUI extends Application {
 
         bookButton.setDisable(true);
 
+        // Step 8: Cancel Appointment button
+        cancelButton = new Button("Cancel Appointment");
+
+        cancelButton.setStyle(
+                "-fx-background-color: #b83232;"
+                        + "-fx-text-fill: white;"
+                        + "-fx-font-weight: bold;"
+                        + "-fx-font-size: 14px;"
+                        + "-fx-padding: 10 20 10 20;"
+                        + "-fx-background-radius: 6;"
+        );
+
+        cancelButton.setDisable(true);
+
         bookingMessage = new Label("");
 
         bookingMessage.setWrapText(true);
@@ -266,6 +287,25 @@ public class ScheduleGUI extends Application {
                 bookAppointment();
             }
         });
+
+        // Cancellation button event
+        cancelButton.setOnAction(new EventHandler<ActionEvent>() {
+
+            @Override
+            public void handle(ActionEvent event) {
+                cancelAppointment();
+            }
+        });
+
+        // Appointment buttons layout
+        HBox buttonRow = new HBox(15);
+
+        buttonRow.setAlignment(Pos.CENTER_LEFT);
+
+        buttonRow.getChildren().addAll(
+                bookButton,
+                cancelButton
+        );
 
         VBox detailsSection = new VBox(12);
 
@@ -282,7 +322,7 @@ public class ScheduleGUI extends Application {
                 detailsTitle,
                 detailsDescription,
                 detailsGrid,
-                bookButton,
+                buttonRow,
                 bookingMessage
         );
 
@@ -372,7 +412,8 @@ public class ScheduleGUI extends Application {
         );
 
         // Footer
-        Label footer = new Label("Clinic Scheduling System");
+        Label footer =
+                new Label("Clinic Scheduling System - Demo Mode");
 
         footer.setStyle(
                 "-fx-font-size: 13px;"
@@ -466,6 +507,7 @@ public class ScheduleGUI extends Application {
             statusDetails.setStyle("-fx-text-fill: gray;");
 
             bookButton.setDisable(true);
+            cancelButton.setDisable(true);
 
         } else {
 
@@ -482,6 +524,7 @@ public class ScheduleGUI extends Application {
                 );
 
                 bookButton.setDisable(false);
+                cancelButton.setDisable(true);
 
             } else {
 
@@ -491,17 +534,21 @@ public class ScheduleGUI extends Application {
                 );
 
                 bookButton.setDisable(true);
+
+                // Only allow users to cancel their own bookings
+                cancelButton.setDisable(
+                        !myBookings.contains(appointment)
+                );
             }
         }
     }
 
-    // Day 7: Book selected appointment
+    // Step 7: Book selected appointment
     private void bookAppointment() {
 
         Appointment selectedAppointment =
                 table.getSelectionModel().getSelectedItem();
 
-        // Check if an appointment is selected
         if (selectedAppointment == null) {
 
             showAlert(
@@ -513,7 +560,6 @@ public class ScheduleGUI extends Application {
             return;
         }
 
-        // Prevent booking unavailable appointments
         if (!"Available".equals(selectedAppointment.getStatus())) {
 
             showAlert(
@@ -545,11 +591,13 @@ public class ScheduleGUI extends Application {
         Optional<ButtonType> result =
                 confirmation.showAndWait();
 
-        // Book appointment if user confirms
         if (result.isPresent()
                 && result.get() == ButtonType.OK) {
 
             selectedAppointment.setStatus("Booked");
+
+            // Save the booking for the current demo user
+            myBookings.add(selectedAppointment);
 
             filterAppointments();
 
@@ -581,6 +629,106 @@ public class ScheduleGUI extends Application {
         }
     }
 
+    // Step 8: Cancel selected appointment
+    private void cancelAppointment() {
+
+        Appointment selectedAppointment =
+                table.getSelectionModel().getSelectedItem();
+
+        // Check if an appointment is selected
+        if (selectedAppointment == null) {
+
+            showAlert(
+                    Alert.AlertType.WARNING,
+                    "No Appointment Selected",
+                    "Please select an appointment first."
+            );
+
+            return;
+        }
+
+        // Check if the appointment is booked
+        if (!"Booked".equals(selectedAppointment.getStatus())) {
+
+            showAlert(
+                    Alert.AlertType.WARNING,
+                    "Cancellation Unavailable",
+                    "This appointment is not booked."
+            );
+
+            return;
+        }
+
+        // Prevent cancellation of another user's appointment
+        if (!myBookings.contains(selectedAppointment)) {
+
+            showAlert(
+                    Alert.AlertType.WARNING,
+                    "Cancellation Not Allowed",
+                    "You can only cancel your own appointments."
+            );
+
+            return;
+        }
+
+        // Cancellation confirmation
+        Alert confirmation = new Alert(
+                Alert.AlertType.CONFIRMATION
+        );
+
+        confirmation.setTitle("Confirm Cancellation");
+
+        confirmation.setHeaderText(
+                "Are you sure you want to cancel this appointment?"
+        );
+
+        confirmation.setContentText(
+                "Doctor: " + selectedAppointment.getDoctor()
+                        + "\nDate: " + selectedAppointment.getDate()
+                        + "\nTime: " + selectedAppointment.getTime()
+        );
+
+        Optional<ButtonType> result =
+                confirmation.showAndWait();
+
+        // Cancel appointment if user confirms
+        if (result.isPresent()
+                && result.get() == ButtonType.OK) {
+
+            selectedAppointment.setStatus("Available");
+
+            myBookings.remove(selectedAppointment);
+
+            filterAppointments();
+
+            table.refresh();
+
+            if (table.getItems().contains(selectedAppointment)) {
+
+                table.getSelectionModel().select(
+                        selectedAppointment
+                );
+            }
+
+            bookingMessage.setText(
+                    "Appointment canceled successfully! (Demo)"
+            );
+
+            bookingMessage.setStyle(
+                    "-fx-text-fill: green;"
+                            + "-fx-font-weight: bold;"
+            );
+
+            showAlert(
+                    Alert.AlertType.INFORMATION,
+                    "Cancellation Successful",
+                    "Your demo appointment with "
+                            + selectedAppointment.getDoctor()
+                            + " has been canceled successfully."
+            );
+        }
+    }
+
     // Display alert messages
     private void showAlert(
             Alert.AlertType alertType,
@@ -600,3 +748,4 @@ public class ScheduleGUI extends Application {
         launch(args);
     }
 }
+
