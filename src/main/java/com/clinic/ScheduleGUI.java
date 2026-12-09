@@ -20,7 +20,6 @@ import javafx.beans.value.ObservableValue;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.Optional;
-import java.util.ArrayList;
 
 public class ScheduleGUI extends Application {
 
@@ -40,9 +39,9 @@ public class ScheduleGUI extends Application {
     private Button cancelButton;
     private Label bookingMessage;
 
-    // Appointments booked by the current user
-    private ArrayList<Appointment> myBookings =
-            new ArrayList<Appointment>();
+    // Step 9: Appointment service
+    private final AppointmentService appointmentService =
+            new AppointmentService();
 
     @Override
     public void start(Stage primaryStage) {
@@ -523,27 +522,26 @@ public class ScheduleGUI extends Application {
                                 + "-fx-font-weight: bold;"
                 );
 
-                bookButton.setDisable(false);
-                cancelButton.setDisable(true);
-
             } else {
 
                 statusDetails.setStyle(
                         "-fx-text-fill: red;"
                                 + "-fx-font-weight: bold;"
                 );
-
-                bookButton.setDisable(true);
-
-                // Only allow users to cancel their own bookings
-                cancelButton.setDisable(
-                        !myBookings.contains(appointment)
-                );
             }
+
+            // Step 9: Validate using AppointmentService
+            bookButton.setDisable(
+                    !appointmentService.canBook(appointment)
+            );
+
+            cancelButton.setDisable(
+                    !appointmentService.canCancel(appointment)
+            );
         }
     }
 
-    // Step 7: Book selected appointment
+    // Book selected appointment
     private void bookAppointment() {
 
         Appointment selectedAppointment =
@@ -560,7 +558,8 @@ public class ScheduleGUI extends Application {
             return;
         }
 
-        if (!"Available".equals(selectedAppointment.getStatus())) {
+        // Step 9: Validate booking through service
+        if (!appointmentService.canBook(selectedAppointment)) {
 
             showAlert(
                     Alert.AlertType.WARNING,
@@ -594,21 +593,24 @@ public class ScheduleGUI extends Application {
         if (result.isPresent()
                 && result.get() == ButtonType.OK) {
 
-            selectedAppointment.setStatus("Booked");
+            // Step 9: Process booking through service
+            boolean bookingSuccessful =
+                    appointmentService.bookAppointment(
+                            selectedAppointment
+                    );
 
-            // Save the booking for the current demo user
-            myBookings.add(selectedAppointment);
+            if (!bookingSuccessful) {
 
-            filterAppointments();
-
-            table.refresh();
-
-            if (table.getItems().contains(selectedAppointment)) {
-
-                table.getSelectionModel().select(
-                        selectedAppointment
+                showAlert(
+                        Alert.AlertType.ERROR,
+                        "Booking Failed",
+                        "This appointment cannot be booked."
                 );
+
+                return;
             }
+
+            refreshAppointmentTable(selectedAppointment);
 
             bookingMessage.setText(
                     "Appointment booked successfully! (Demo)"
@@ -629,13 +631,12 @@ public class ScheduleGUI extends Application {
         }
     }
 
-    // Step 8: Cancel selected appointment
+    // Cancel selected appointment
     private void cancelAppointment() {
 
         Appointment selectedAppointment =
                 table.getSelectionModel().getSelectedItem();
 
-        // Check if an appointment is selected
         if (selectedAppointment == null) {
 
             showAlert(
@@ -647,7 +648,7 @@ public class ScheduleGUI extends Application {
             return;
         }
 
-        // Check if the appointment is booked
+        // Check appointment status
         if (!"Booked".equals(selectedAppointment.getStatus())) {
 
             showAlert(
@@ -659,8 +660,8 @@ public class ScheduleGUI extends Application {
             return;
         }
 
-        // Prevent cancellation of another user's appointment
-        if (!myBookings.contains(selectedAppointment)) {
+        // Step 9: Validate cancellation through service
+        if (!appointmentService.canCancel(selectedAppointment)) {
 
             showAlert(
                     Alert.AlertType.WARNING,
@@ -691,24 +692,27 @@ public class ScheduleGUI extends Application {
         Optional<ButtonType> result =
                 confirmation.showAndWait();
 
-        // Cancel appointment if user confirms
         if (result.isPresent()
                 && result.get() == ButtonType.OK) {
 
-            selectedAppointment.setStatus("Available");
+            // Step 9: Process cancellation through service
+            boolean cancellationSuccessful =
+                    appointmentService.cancelAppointment(
+                            selectedAppointment
+                    );
 
-            myBookings.remove(selectedAppointment);
+            if (!cancellationSuccessful) {
 
-            filterAppointments();
-
-            table.refresh();
-
-            if (table.getItems().contains(selectedAppointment)) {
-
-                table.getSelectionModel().select(
-                        selectedAppointment
+                showAlert(
+                        Alert.AlertType.ERROR,
+                        "Cancellation Failed",
+                        "This appointment cannot be canceled."
                 );
+
+                return;
             }
+
+            refreshAppointmentTable(selectedAppointment);
 
             bookingMessage.setText(
                     "Appointment canceled successfully! (Demo)"
@@ -726,6 +730,28 @@ public class ScheduleGUI extends Application {
                             + selectedAppointment.getDoctor()
                             + " has been canceled successfully."
             );
+        }
+    }
+
+    // Step 9: Refresh table after booking or cancellation
+    private void refreshAppointmentTable(
+            Appointment selectedAppointment) {
+
+        filterAppointments();
+
+        table.refresh();
+
+        if (table.getItems().contains(selectedAppointment)) {
+
+            table.getSelectionModel().select(
+                    selectedAppointment
+            );
+
+            updateAppointmentDetails(selectedAppointment);
+
+        } else {
+
+            updateAppointmentDetails(null);
         }
     }
 
@@ -748,4 +774,6 @@ public class ScheduleGUI extends Application {
         launch(args);
     }
 }
+
+
 

@@ -191,3 +191,58 @@ Appointment booking currently uses temporary local data. Server and database int
 #### Updated Schedule GUI
 ![Schedule GUI](screenshots/step8-schedule-gui.png)
 
+## Step 9 - Appointment Service Integration
+
+**Developer:** Kassim Wasel
+
+**Role:** JavaFX Schedule Screen (GUI)
+
+### Completed Features
+
+- Created the AppointmentService class.
+- Separated appointment management logic from the GUI.
+- Connected appointment booking to AppointmentService.
+- Connected appointment cancellation to AppointmentService.
+- Added validation and error messages.
+- Prevented duplicate appointment bookings in demo mode.
+- Prevented users from canceling other users' demo appointments.
+- Improved automatic appointment table refreshing.
+- Prepared the GUI for future client/server integration.
+
+### Testing
+
+- Successfully launched the application.
+- Tested appointment booking.
+- Tested appointment cancellation.
+- Tested booking and cancellation restrictions.
+- Tested date filtering.
+- Tested doctor filtering.
+- Tested status filtering.
+
+All tested features worked successfully using local demo data.
+
+### Screenshots
+
+#### Schedule GUI
+![Schedule GUI](screenshots/step9-schedule-gui.png)
+
+#### Appointment Booking
+![Booking Test](screenshots/step9-booking-test.png)
+
+#### Appointment Cancellation
+![Cancellation Test](screenshots/step9-cancellation-test.png)
+
+#### Booking Restrictions
+![Booking Restrictions](screenshots/step9-booking-restriction.png)
+
+#### Date Filtering
+![Date Filter](screenshots/step9-date-filter.png)
+
+#### Doctor Filtering
+![Doctor Filter](screenshots/step9-doctor-filter.png)
+
+### Current Status
+
+The GUI is prepared for future client/server integration.
+The application currently uses local demo data.
+Live server and database integration are still pending.
