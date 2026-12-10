@@ -49,7 +49,7 @@ I ran `BookingDemo` in IntelliJ. When Alex booked 9:00 AM, the slot disappeared 
 
 ## Run the SQLite booking demo
 
-1. Open the repository in IntelliJ as a Maven project and select JDK 17 or newer.
+1. Open the repository in IntelliJ as a Maven project and select JDK 21 or newer (this matches `pom.xml`).
 2. From the repository root, create the local SQLite database and load the sample data.
 
    ```bash
@@ -88,6 +88,7 @@ Jordan SLOTS 1 -> OK 2
 
 | Request | Response |
 |---|---|
+| `PROVIDERS` | `OK n` + n lines `providerId\|name\|specialty` |
 | `SLOTS providerId` | `OK n` + n lines `slotId\|start\|end` |
 | `MINE patientId` | `OK n` + n lines `bookingId\|slotId\|provider\|start\|end` |
 | `BOOK patientId slotId` | `OK BOOKED` or `ERR SLOT_TAKEN` |
@@ -95,6 +96,23 @@ Jordan SLOTS 1 -> OK 2
 | `QUIT` | `OK BYE` |
 
 To run it: start `ClinicServer` from the repository root, then run `TwoClientDemo`.
+
+### December 9 — Providers list and full client/server check
+
+Added a `PROVIDERS` request so the GUI can fill its doctor selector from the
+database instead of hard-coded names. Then ran the server with Ali's
+`ClinicClient` from a fresh checkout. Two clients stayed connected at once,
+only one could book the same slot, the booking was still there after the
+server restarted, and canceling made the slot available again.
+
+## Run the app
+
+1. Open the repository in IntelliJ as a Maven project with JDK 21 or newer.
+2. Run `clinic.server.ClinicServer` first. Set the working directory to the
+   repository root so it finds the `database` folder. The first run creates
+   `database/clinic.db`, and later runs keep using it, so bookings survive restarts.
+3. Start the GUI from the Maven panel: **Plugins → javafx → javafx:run**.
+   Start a second copy the same way to act as a second patient.
 
 ---
 

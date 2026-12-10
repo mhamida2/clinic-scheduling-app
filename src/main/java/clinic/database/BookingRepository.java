@@ -9,6 +9,25 @@ import java.util.List;
 
 public class BookingRepository {
 
+    public record Provider(int providerId, String name, String specialty) {}
+
+    public List<Provider> listProviders(Connection connection) throws SQLException {
+        String sql = "SELECT provider_id, name, specialty FROM providers ORDER BY name";
+
+        List<Provider> providers = new ArrayList<>();
+        try (PreparedStatement statement = connection.prepareStatement(sql);
+             ResultSet rows = statement.executeQuery()) {
+            while (rows.next()) {
+                providers.add(new Provider(
+                        rows.getInt("provider_id"),
+                        rows.getString("name"),
+                        rows.getString("specialty")
+                ));
+            }
+        }
+        return providers;
+    }
+
     public record AvailableSlot(int slotId, String startTime, String endTime) {}
 
     public List<AvailableSlot> listAvailableSlots(Connection connection, int providerId)
