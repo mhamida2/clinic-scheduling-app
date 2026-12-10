@@ -18,6 +18,7 @@ import java.util.List;
  *
  * Protocol (one request per line, words separated by spaces):
  *
+ *   PROVIDERS                     -> OK count, then count lines: providerId|name|specialty
  *   SLOTS  providerId             -> OK count, then count lines: slotId|start|end
  *   MINE   patientId              -> OK count, then count lines: bookingId|slotId|provider|start|end
  *   BOOK   patientId slotId       -> OK BOOKED      or  ERR SLOT_TAKEN
@@ -72,6 +73,14 @@ public class ClientHandler implements Runnable {
 
         try {
             switch (command) {
+                case "PROVIDERS" -> {
+                    requireArgs(parts, 0);
+                    List<BookingRepository.Provider> providers = repository.listProviders(db);
+                    out.println("OK " + providers.size());
+                    for (var p : providers) {
+                        out.println(p.providerId() + "|" + p.name() + "|" + p.specialty());
+                    }
+                }
                 case "SLOTS" -> {
                     requireArgs(parts, 1);
                     List<BookingRepository.AvailableSlot> slots =
