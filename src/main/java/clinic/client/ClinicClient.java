@@ -7,16 +7,26 @@ import java.io.PrintWriter;
 import java.net.Socket;
 import java.util.ArrayList;
 
-public class ClinicClient {
+public class ClinicClient implements AutoCloseable {
 
-    private Socket socket;
-    private BufferedReader reader;
-    private PrintWriter writer;
+    private final Socket socket;
+    private final BufferedReader reader;
+    private final PrintWriter writer;
 
     public ClinicClient(String host, int port) throws IOException {
         socket = new Socket(host, port);
-        reader = new BufferedReader(new InputStreamReader(socket.getInputStream()));
-        writer = new PrintWriter(socket.getOutputStream(), true);
+        try {
+            socket.setSoTimeout(5000);
+            reader = new BufferedReader(new InputStreamReader(socket.getInputStream()));
+            writer = new PrintWriter(socket.getOutputStream(), true);
+        } catch (IOException e) {
+            socket.close();
+            throw e;
+        }
+    }
+
+    public ArrayList<String> getProviders() throws IOException {
+        return readList("PROVIDERS");
     }
 
     public ArrayList<String> getAvailableSlots(int providerId) throws IOException {
@@ -51,20 +61,13 @@ public class ClinicClient {
         }
     }
 
-    public void close() {
-        try {
-            writer.println("QUIT");
-            reader.readLine();
-            socket.close();
-        } catch (IOException e) {
-            System.out.println("Connection was already closed.");
-        }
-    }
-
     private String sendCommand(String command) throws IOException {
         writer.println(command);
-        String answer = reader.readLine();
+        if (writer.checkError()) {
+            throw new IOException("Could not send the request to the server.");
+        }
 
+        String answer = reader.readLine();
         if (answer == null) {
             throw new IOException("Lost connection to the server.");
         }
@@ -73,38 +76,49 @@ public class ClinicClient {
 
     private ArrayList<String> readList(String command) throws IOException {
         String firstLine = sendCommand(command);
+        if (!firstLine.startsWith("OK ")) {
+            throw new IOException("Unexpected server response: " + firstLine);
+        }
 
-        if (firstLine.startsWith("ERR")) {
-            throw new IOException("Server error: " + firstLine);
+        int count;
+        try {
+            count = Integer.parseInt(firstLine.substring(3));
+        } catch (NumberFormatException e) {
+            throw new IOException("Invalid row count: " + firstLine, e);
+        }
+        if (count < 0) {
+            throw new IOException("Invalid row count: " + count);
         }
 
         ArrayList<String> results = new ArrayList<>();
-        int count = Integer.parseInt(firstLine.substring(3));
-
         for (int i = 0; i < count; i++) {
             String line = reader.readLine();
             if (line == null) {
-                throw new IOException("Lost connection to the server.");
+                throw new IOException("Lost connection while reading the results.");
             }
             results.add(line);
         }
         return results;
     }
 
-    public static void main(String[] args) throws IOException {
-        ClinicClient client = new ClinicClient("localhost", 5000);
-
-        System.out.println("Open slots: " + client.getAvailableSlots(1));
-        System.out.println(client.bookAppointment(1, 1));
-
-        ArrayList<String> mine = client.getMyAppointments(1);
-        System.out.println("My appointments: " + mine);
-
-        if (!mine.isEmpty()) {
-            int bookingId = Integer.parseInt(mine.get(0).split("\\|")[0]);
-            System.out.println(client.cancelAppointment(1, bookingId));
+    @Override
+    public void close() throws IOException {
+        if (socket.isClosed()) {
+            return;
         }
+        try {
+            sendCommand("QUIT");
+        } finally {
+            socket.close();
+        }
+    }
 
-        client.close();
+    public static void main(String[] args) throws IOException {
+        int port = args.length > 0 ? Integer.parseInt(args[0]) : 5001;
+
+        try (ClinicClient client = new ClinicClient("localhost", port)) {
+            System.out.println("Providers: " + client.getProviders());
+            System.out.println("Open slots for provider 1: " + client.getAvailableSlots(1));
+        }
     }
 }
