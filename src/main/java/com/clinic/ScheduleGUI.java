@@ -1,6 +1,7 @@
 package com.clinic;
 
 import javafx.application.Application;
+import javafx.concurrent.Task;
 import javafx.stage.Stage;
 import javafx.scene.Scene;
 import javafx.scene.control.*;
@@ -16,6 +17,7 @@ import javafx.beans.value.ChangeListener;
 import javafx.beans.value.ObservableValue;
 import javafx.util.Callback;
 
+import java.io.IOException;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.Optional;
@@ -36,7 +38,6 @@ public class ScheduleGUI extends Application {
 
     private Label totalCount;
     private Label availableCount;
-    private Label bookedCount;
     private Label myBookingCount;
 
     private Label bookingMessage;
@@ -47,6 +48,11 @@ public class ScheduleGUI extends Application {
     private Button myAppointmentsButton;
 
     private boolean showMyAppointments = false;
+    private ComboBox<String> patientSelector;
+    private ScrollPane schedulePane;
+
+    private static final String SERVER_HOST = "localhost";
+    private static final int SERVER_PORT = 5001;
 
     private final AppointmentService appointmentService =
             new AppointmentService();
@@ -88,11 +94,10 @@ public class ScheduleGUI extends Application {
         // Step 10: Appointment summary counters
         totalCount = new Label("0");
         availableCount = new Label("0");
-        bookedCount = new Label("0");
         myBookingCount = new Label("0");
 
         VBox totalCard = createSummaryCard(
-                "Total Appointments",
+                "Visible Slots",
                 totalCount,
                 "#194b70"
         );
@@ -101,12 +106,6 @@ public class ScheduleGUI extends Application {
                 "Available",
                 availableCount,
                 "#218838"
-        );
-
-        VBox bookedCard = createSummaryCard(
-                "Booked",
-                bookedCount,
-                "#b83232"
         );
 
         VBox myBookingCard = createSummaryCard(
@@ -120,13 +119,11 @@ public class ScheduleGUI extends Application {
         summaryRow.getChildren().addAll(
                 totalCard,
                 availableCard,
-                bookedCard,
                 myBookingCard
         );
 
         HBox.setHgrow(totalCard, Priority.ALWAYS);
         HBox.setHgrow(availableCard, Priority.ALWAYS);
-        HBox.setHgrow(bookedCard, Priority.ALWAYS);
         HBox.setHgrow(myBookingCard, Priority.ALWAYS);
 
         // Schedule section
@@ -155,12 +152,7 @@ public class ScheduleGUI extends Application {
 
         doctorFilter = new ComboBox<String>();
 
-        doctorFilter.getItems().addAll(
-                "All Doctors",
-                "Dr. Smith",
-                "Dr. Ahmed",
-                "Dr. Johnson"
-        );
+        doctorFilter.getItems().add("All Doctors");
 
         doctorFilter.setValue("All Doctors");
 
@@ -198,6 +190,17 @@ public class ScheduleGUI extends Application {
                 showAllButton,
                 myAppointmentsButton
         );
+
+        patientSelector = new ComboBox<>();
+        patientSelector.getItems().addAll("Alex Smith", "Jordan Lee");
+        patientSelector.getSelectionModel().selectFirst();
+        patientSelector.setOnAction(event -> refreshSchedule(null, false));
+
+        Button refresh = new Button("Refresh Schedule");
+        styleButton(refresh, "#194b70");
+        refresh.setOnAction(event -> refreshSchedule(null, false));
+        HBox connectionRow = new HBox(12, new Label("Demo Patient"), patientSelector, refresh);
+        connectionRow.setAlignment(Pos.CENTER_LEFT);
 
         HBox filterRow = new HBox(12);
 
@@ -305,10 +308,7 @@ public class ScheduleGUI extends Application {
                 new Label("No appointments found.")
         );
 
-        // Load temporary demo appointments
         appointments = FXCollections.observableArrayList();
-
-        loadDemoAppointments();
 
         table.setItems(appointments);
 
@@ -549,6 +549,7 @@ public class ScheduleGUI extends Application {
         scheduleSection.getChildren().addAll(
                 scheduleTitle,
                 description,
+                connectionRow,
                 dateRow,
                 filterRow,
                 table,
@@ -558,7 +559,7 @@ public class ScheduleGUI extends Application {
 
         // Footer
         Label footer = new Label(
-                "Clinic Scheduling System | Demo Mode"
+                "Clinic Scheduling System | Shared Schedule"
         );
 
         footer.setStyle(
@@ -587,6 +588,7 @@ public class ScheduleGUI extends Application {
         );
 
         ScrollPane scrollPane = new ScrollPane(layout);
+        schedulePane = scrollPane;
 
         scrollPane.setFitToWidth(true);
 
@@ -608,6 +610,7 @@ public class ScheduleGUI extends Application {
         primaryStage.setScene(scene);
 
         primaryStage.show();
+        refreshSchedule(null, false);
     }
 
     // Create a summary card
@@ -668,47 +671,85 @@ public class ScheduleGUI extends Application {
         );
     }
 
-    // Load demo appointments
-    private void loadDemoAppointments() {
+    private void refreshSchedule(Appointment selection, boolean cancel) {
+        int patientId = patientSelector.getSelectionModel().getSelectedIndex() + 1;
+        Task<RefreshResult> task = new Task<>() {
+            @Override
+            protected RefreshResult call() {
+                String message = null;
+                boolean actionSucceeded = false;
+                if (selection != null) {
+                    try {
+                        if (cancel) {
+                            message = appointmentService.cancelAppointment(
+                                    SERVER_HOST, SERVER_PORT, patientId, selection.getBookingId());
+                            actionSucceeded = "Appointment canceled.".equals(message);
+                        } else {
+                            message = appointmentService.bookAppointment(
+                                    SERVER_HOST, SERVER_PORT, patientId, selection.getSlotId());
+                            actionSucceeded = "Appointment booked!".equals(message);
+                        }
+                    } catch (IOException e) {
+                        message = "Request failed: " + e.getMessage();
+                    }
+                }
 
-        String tomorrow =
-                LocalDate.now()
-                        .plusDays(1)
-                        .format(formatter);
+                try {
+                    var providers = appointmentService.loadProviders(SERVER_HOST, SERVER_PORT);
+                    var rows = appointmentService.loadAvailableAppointments(SERVER_HOST, SERVER_PORT, providers);
+                    rows.addAll(appointmentService.loadMyAppointments(SERVER_HOST, SERVER_PORT, patientId));
+                    var doctors = providers.stream().map(AppointmentService.Provider::name).distinct().toList();
+                    return new RefreshResult(new Schedule(doctors, rows), message, actionSucceeded, null);
+                } catch (IOException | RuntimeException e) {
+                    return new RefreshResult(null, message, actionSucceeded, "Could not load the schedule: " + e.getMessage()
+                            + " Check that ClinicServer is running on port " + SERVER_PORT + ", then click Refresh Schedule.");
+                }
+            }
+        };
 
-        String nextDay =
-                LocalDate.now()
-                        .plusDays(2)
-                        .format(formatter);
+        schedulePane.setDisable(true);
+        bookingMessage.setStyle("");
+        bookingMessage.setText("Contacting clinic server...");
+        task.setOnSucceeded(event -> {
+            RefreshResult result = task.getValue();
+            applySchedule(result.schedule());
+            schedulePane.setDisable(false);
+            if (result.loadError() != null) {
+                showErrorMessage(result.message() == null ? result.loadError()
+                        : result.message() + " " + result.loadError());
+            } else if (result.message() != null && !result.actionSucceeded()) {
+                showErrorMessage(result.message());
+            } else if (result.message() != null) {
+                showSuccessMessage(result.message());
+            }
+        });
+        task.setOnFailed(event -> {
+            applySchedule(null);
+            schedulePane.setDisable(false);
+            showErrorMessage("Could not contact the clinic server. Try Refresh Schedule.");
+        });
 
-        appointments.add(new Appointment(
-                "Dr. Smith",
-                tomorrow,
-                "9:00 AM",
-                "Available"
-        ));
-
-        appointments.add(new Appointment(
-                "Dr. Ahmed",
-                tomorrow,
-                "10:00 AM",
-                "Booked"
-        ));
-
-        appointments.add(new Appointment(
-                "Dr. Johnson",
-                tomorrow,
-                "11:00 AM",
-                "Available"
-        ));
-
-        appointments.add(new Appointment(
-                "Dr. Smith",
-                nextDay,
-                "1:00 PM",
-                "Available"
-        ));
+        Thread worker = new Thread(task, "clinic-schedule-request");
+        worker.setDaemon(true);
+        worker.start();
     }
+
+    private void applySchedule(Schedule schedule) {
+        String currentDoctor = doctorFilter.getValue();
+        appointments.clear();
+        doctorFilter.getItems().setAll("All Doctors");
+        if (schedule != null) {
+            appointments.setAll(schedule.appointments());
+            doctorFilter.getItems().addAll(schedule.doctors());
+        }
+        doctorFilter.setValue(doctorFilter.getItems().contains(currentDoctor) ? currentDoctor : "All Doctors");
+        updateSummary();
+        filterAppointments();
+    }
+
+    private record Schedule(java.util.List<String> doctors, java.util.List<Appointment> appointments) {}
+
+    private record RefreshResult(Schedule schedule, String message, boolean actionSucceeded, String loadError) {}
 
     // Update appointment summary counters
     private void updateSummary() {
@@ -738,15 +779,7 @@ public class ScheduleGUI extends Application {
                 String.valueOf(available)
         );
 
-        bookedCount.setText(
-                String.valueOf(booked)
-        );
-
-        myBookingCount.setText(
-                String.valueOf(
-                        appointmentService.getBookingCount()
-                )
-        );
+        myBookingCount.setText(String.valueOf(booked));
     }
 
     // Filter appointments
@@ -939,41 +972,7 @@ public class ScheduleGUI extends Application {
         if (result.isPresent()
                 && result.get() == ButtonType.OK) {
 
-            boolean successful =
-                    appointmentService.bookAppointment(
-                            selectedAppointment
-                    );
-
-            if (!successful) {
-
-                showErrorMessage(
-                        "Booking failed."
-                );
-
-                showAlert(
-                        Alert.AlertType.ERROR,
-                        "Booking Failed",
-                        "This appointment cannot be booked."
-                );
-
-                return;
-            }
-
-            refreshAppointmentTable(
-                    selectedAppointment
-            );
-
-            showSuccessMessage(
-                    "Appointment booked successfully! (Demo)"
-            );
-
-            showAlert(
-                    Alert.AlertType.INFORMATION,
-                    "Booking Successful",
-                    "Your demo appointment with "
-                            + selectedAppointment.getDoctor()
-                            + " has been booked successfully."
-            );
+            refreshSchedule(selectedAppointment, false);
         }
     }
 
@@ -1029,41 +1028,7 @@ public class ScheduleGUI extends Application {
         if (result.isPresent()
                 && result.get() == ButtonType.OK) {
 
-            boolean successful =
-                    appointmentService.cancelAppointment(
-                            selectedAppointment
-                    );
-
-            if (!successful) {
-
-                showErrorMessage(
-                        "Cancellation failed."
-                );
-
-                showAlert(
-                        Alert.AlertType.ERROR,
-                        "Cancellation Failed",
-                        "This appointment cannot be canceled."
-                );
-
-                return;
-            }
-
-            refreshAppointmentTable(
-                    selectedAppointment
-            );
-
-            showSuccessMessage(
-                    "Appointment canceled successfully! (Demo)"
-            );
-
-            showAlert(
-                    Alert.AlertType.INFORMATION,
-                    "Cancellation Successful",
-                    "Your demo appointment with "
-                            + selectedAppointment.getDoctor()
-                            + " has been canceled successfully."
-            );
+            refreshSchedule(selectedAppointment, true);
         }
     }
 
@@ -1074,33 +1039,6 @@ public class ScheduleGUI extends Application {
         return "Doctor: " + appointment.getDoctor()
                 + "\nDate: " + appointment.getDate()
                 + "\nTime: " + appointment.getTime();
-    }
-
-    // Refresh table and summary counters
-    private void refreshAppointmentTable(
-            Appointment selectedAppointment) {
-
-        filterAppointments();
-
-        table.refresh();
-
-        if (table.getItems().contains(
-                selectedAppointment)) {
-
-            table.getSelectionModel().select(
-                    selectedAppointment
-            );
-
-            updateAppointmentDetails(
-                    selectedAppointment
-            );
-
-        } else {
-
-            updateAppointmentDetails(null);
-        }
-
-        updateSummary();
     }
 
     // Display success message
